@@ -1,232 +1,437 @@
-/* Pismo se nacita online; nahradni systemova pismena funguji i offline. */
-@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+/* =====================================================
+   MotoDojezd: vzhled aplikace (style.css)
+   Světlý písek, indigo a rez. Písmo Inter, zaoblené a měkké.
+   Barvy a rozměry se mění nahoře v :root. Logika je v app.js.
+   ===================================================== */
 
-/* ---------- Barvy a zakladni hodnoty ---------- */
+/* ---------- Barvy a základní hodnoty ---------- */
 :root {
-  color-scheme: dark;
-  --barva-hlavni: #FF4D00;
-  --barva-hlavni-hover: #FF7A00;
-  --barva-akce: #3E7B4F;
-  --barva-nebezpeci: #D9381E;
-  --barva-neutralni: #4E3B31;
-  --barva-pozadi: #1A0F0A;
-  --barva-text: #F7EFE5;
-  --barva-text-jemny: #C4A995;
-  --barva-karta: #291810;
-  --barva-polozka: #291810;
-  --barva-ramecek: #4A2E20;
-  --polomer: 14px;
-  --pismo: 'Inter', Arial, sans-serif;
-  --pismo-nadpis: 'Chakra Petch', 'Arial Narrow', sans-serif;
-  --stin-karty: 0 8px 22px rgb(0 0 0 / 28%);
+  --indigo: #1B1E3A;          /* hlavní tmavá: text, tlačítka, čáry */
+  --rez: #A83A14;             /* akcent: čísla, Start, zvýraznění */
+  --rez-tmava: #7E2A0D;       /* chyby a varování, hover */
+  --pisek: #F6EFE2;           /* pozadí aplikace */
+  --pisek-hlavicka: #F0E2C8;  /* pozadí hlavičky s dunami */
+  --pisek-stranka: #E9DCC6;   /* pozadí za aplikací (na počítači) */
+  --duna-1: #E2C79C;
+  --duna-2: #D4A76A;
+  --duna-3: #C28849;
+  --text-jemny: #4A4656;      /* vedlejší text */
+  --popisek: #5E5A66;         /* malé popisky */
+  --karta: #FBF7EE;           /* pozadí karet */
+  --karta-ramecek: #E3D5B8;   /* okraj karet */
+  --stopa: #E6D6B8;           /* pozadí kruhového ukazatele */
+  --polomer: 16px;            /* zaoblení rohů */
+  --pismo: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
 }
 
-/* ---------- Cela stranka ---------- */
+/* ---------- Celá stránka ---------- */
+* { box-sizing: border-box; }
+
 body {
-  max-width: 600px;
-  margin: 0 auto;
-  padding: 20px;
-  color: var(--barva-text);
+  margin: 0;
+  background: var(--pisek-stranka);
+  color: var(--indigo);
   font-family: var(--pismo);
-  line-height: 1.55;
-  background:
-    radial-gradient(ellipse at 50% 0, rgb(255 77 0 / 12%), transparent 48%),
-    linear-gradient(165deg, #1A0F0A 0%, #21120B 55%, #1A0F0A 100%);
-  background-color: var(--barva-pozadi);
+  line-height: 1.45;
+  -webkit-text-size-adjust: 100%;
 }
 
-h1,
-h2 {
-  font-family: var(--pismo-nadpis);
-  font-weight: 700;
-  letter-spacing: 0.035em;
+.aplikace {
+  max-width: 480px;
+  min-height: 100vh;
+  margin: 0 auto;
+  background: var(--pisek);
+  box-shadow: 0 0 40px rgb(27 30 58 / 12%);
 }
 
-h1 {
-  margin: 0 0 8px;
-  font-size: clamp(30px, 8vw, 38px);
-  line-height: 1.15;
-  color: var(--barva-text);
-  text-shadow: 0 2px 18px rgb(255 77 0 / 18%);
-}
+.obrazovka { display: block; }
 
-h2 {
-  margin: 30px 0 12px;
-  padding-bottom: 8px;
-  border-bottom: 2px solid var(--barva-hlavni);
-  font-size: 22px;
-  line-height: 1.25;
+/* ---------- Hlavičky s dunami ---------- */
+.hlavicka {
+  position: relative;
+  overflow: hidden;
+  background: var(--pisek-hlavicka);
 }
+.hlavicka-velka  { height: 236px; }
+.hlavicka-mala   { height: 150px; }
+.hlavicka-dojezd { height: 150px; }
 
-small,
-.popisek {
-  color: var(--barva-text-jemny);
-}
-
-small {
-  display: inline-block;
-  margin-bottom: 8px;
-}
-
-/* ---------- Vstupni pole ---------- */
-input {
-  box-sizing: border-box;
+.duny {
+  position: absolute;
+  left: 0;
+  top: 0;
   width: 100%;
-  min-height: 60px;
-  margin: 7px 0;
-  padding: 14px 16px;
-  border: 2px solid var(--barva-ramecek);
-  border-radius: var(--polomer);
+  height: 100%;
+}
+.slunce { fill: var(--rez); }
+.duna-1 { fill: var(--duna-1); }
+.duna-2 { fill: var(--duna-2); }
+.duna-3 { fill: var(--duna-3); }
+
+/* Číslování kroků 01 / 02 */
+.krok {
+  position: absolute;
+  left: 24px;
+  top: 48px;
+}
+.krok-radek {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  top: 44px;
+}
+.krok-cisla { display: flex; align-items: baseline; gap: 8px; }
+.krok-velke  { font-size: 84px; line-height: 0.9; font-weight: 800; letter-spacing: -0.04em; color: var(--rez); }
+.krok-stredni { font-size: 58px; }
+.krok-z       { font-size: 26px; font-weight: 600; color: var(--text-jemny); }
+.krok-z-mensi { font-size: 22px; }
+.krok-stitek  { font-size: 13px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+
+/* ---------- Obsah obrazovky ---------- */
+.obsah { padding: 24px 24px 40px; }
+.obsah-dojezd { padding-top: 14px; }
+
+.nadpis {
+  margin: 0 0 8px;
+  font-size: clamp(34px, 10.5vw, 44px);
+  line-height: 1.02;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.podnadpis {
+  margin: 8px 0 12px;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--text-jemny);
+}
+
+/* ---------- Pole jen s podtržením ---------- */
+.pole {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 16px 0;
+}
+.pole-popisek {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--popisek);
+}
+input {
+  width: 100%;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid var(--indigo);
+  border-radius: 0;
   outline: none;
-  background: #21130D;
-  color: var(--barva-text);
-  font: 500 18px/1.4 var(--pismo);
-  accent-color: var(--barva-hlavni);
+  background: transparent;
+  color: var(--indigo);
+  font: 500 19px var(--pismo);
+  -webkit-appearance: none;
+  appearance: none;
 }
+input::placeholder { color: #6B6672; opacity: 1; }
+input:focus { border-bottom-color: var(--rez); box-shadow: 0 2px 0 0 var(--rez); }
+.pole-tucne { font-weight: 600; font-size: 20px; }
 
-input::placeholder {
-  color: var(--barva-text-jemny);
-  opacity: 1;
-}
+.pole-rez .pole-popisek { color: var(--rez); }
+.pole-rez input { border-bottom: 3px solid var(--rez); }
 
-input:focus-visible {
-  border-color: var(--barva-hlavni);
-  box-shadow: 0 0 0 3px rgb(255 77 0 / 28%);
-}
+.pole-litry { margin-bottom: 4px; }
 
-/* ---------- Tlacitka ---------- */
-button {
-  box-sizing: border-box;
+/* ---------- Tlačítka ---------- */
+.tlacitko {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   min-height: 60px;
   margin: 8px 0;
-  padding: 14px 18px;
+  padding: 12px 52px;
   border: 2px solid transparent;
   border-radius: var(--polomer);
-  background: var(--barva-hlavni);
-  color: #1A0F0A;
-  font: 700 18px/1.3 var(--pismo);
+  font: 700 18px/1.25 var(--pismo);
   cursor: pointer;
   touch-action: manipulation;
-  transition: background-color 140ms ease, filter 140ms ease, transform 140ms ease;
+  transition: transform 120ms ease, filter 120ms ease;
 }
-
-button:focus-visible {
-  outline: 3px solid var(--barva-text);
+.tlacitko:active { transform: scale(0.98); filter: brightness(0.92); }
+.tlacitko:focus-visible, .odkaz:focus-visible, .prepinac-tlacitko:focus-visible {
+  outline: 3px solid var(--rez);
   outline-offset: 3px;
 }
-
-button:active {
-  filter: brightness(0.88);
-  transform: scale(0.98);
+.tlacitko-hlavni  { background: var(--indigo); color: var(--pisek); }
+.tlacitko-rez     { background: var(--rez); color: #fff; }
+.tlacitko-vedlejsi {
+  background: transparent;
+  border-color: var(--indigo);
+  color: var(--indigo);
 }
-
-button.sedy {
-  background: var(--barva-neutralni);
-  color: var(--barva-text);
+.sipka {
+  position: absolute;
+  right: 20px;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-
-button.zelene {
-  background: var(--barva-akce);
-  color: var(--barva-text);
-}
-
-button.cervene {
-  background: var(--barva-nebezpeci);
-  color: #fff;
-}
-
 @media (hover: hover) {
-  button:not(.sedy):not(.zelene):not(.cervene):hover {
-    background: var(--barva-hlavni-hover);
-  }
+  .tlacitko-hlavni:hover { filter: brightness(1.25); }
+  .tlacitko-rez:hover { background: var(--rez-tmava); }
+  .tlacitko-vedlejsi:hover { background: rgb(27 30 58 / 7%); }
+}
 
-  button.sedy:hover,
-  button.zelene:hover,
-  button.cervene:hover {
-    filter: brightness(1.15);
-  }
+.odkaz {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 4px;
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: var(--rez);
+  font: 600 15px var(--pismo);
+  cursor: pointer;
 }
 
 /* ---------- Seznam motorek ---------- */
-ul {
-  margin: 10px 0;
-  padding: 0;
-  list-style: none;
-}
-
-li {
+.seznam { list-style: none; margin: 8px 0; padding: 0; }
+.polozka {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
   margin: 8px 0;
-  padding: 18px;
-  border: 1px solid var(--barva-ramecek);
+  padding: 8px 12px;
+  border: 1px solid var(--karta-ramecek);
   border-radius: var(--polomer);
-  background: var(--barva-polozka);
-  box-shadow: var(--stin-karty);
-  font-size: 18px;
+  background: var(--karta);
+  cursor: pointer;
 }
-
-/* ---------- Karty ---------- */
-.karta {
-  margin-top: 16px;
-  padding: 18px;
-  border: 1px solid var(--barva-ramecek);
-  border-radius: var(--polomer);
-  background: var(--barva-karta);
-  box-shadow: var(--stin-karty);
-  font-size: 18px;
-  line-height: 1.65;
-}
-
-.karta b {
-  color: var(--barva-hlavni-hover);
-  font-family: var(--pismo-nadpis);
-  font-size: 1.08em;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Fotka motorky v karte */
-.foto {
-  display: block;
-  width: 100%;
-  max-height: 220px;
-  margin-bottom: 12px;
-  border-radius: 10px;
+.polozka.aktivni { border-color: var(--rez); box-shadow: 0 0 0 2px var(--rez); }
+.nahled-foto {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
   object-fit: cover;
 }
+.polozka-nazev { font-size: 17px; font-weight: 700; }
+.polozka-rok   { font-size: 13px; color: var(--popisek); }
 
-/* ---------- Texty a upozorneni ---------- */
-.popisek {
-  margin: 12px 0 0;
-  font-size: 16px;
+/* Náhled dojezdu při zadávání motorky */
+.nahled { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 22px 0 8px; }
+.nahled-cislo { display: flex; align-items: baseline; gap: 6px; font-size: 42px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.jednotka { font-size: 20px; font-weight: 600; letter-spacing: 0; }
+.rez { color: var(--rez); }
+
+/* ---------- Hlavička obrazovky dojezdu ---------- */
+.dojezd-radek {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: calc(env(safe-area-inset-top, 0px) + 26px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
-
-.varovani {
-  color: #FF765E;
-  font-weight: 700;
+.foto-kulate {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 2px solid var(--indigo);
+  border-radius: 50%;
+  object-fit: cover;
 }
-
-.chyba {
-  margin: 8px 0;
-  color: #FF765E;
-  font-size: 16px;
+.dojezd-titul { flex: 1; min-width: 0; }
+.pozdrav { font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--popisek); }
+.nazev-motorky {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 21px;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.stitek {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1.5px solid var(--indigo);
+  border-radius: 16px;
+  background: rgb(246 239 226 / 70%);
+  font-size: 13px;
   font-weight: 600;
 }
+.stitek-tecka { width: 8px; height: 8px; border-radius: 4px; background: #9A95A0; }
+.stitek.zive .stitek-tecka { background: var(--rez); }
 
-#stav {
+/* ---------- Přepínač Kruh / Trasa ---------- */
+.prepinac {
+  display: flex;
+  margin: 0 0 14px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #EADFC8;
+}
+.prepinac-tlacitko {
+  flex: 1;
+  height: 44px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--indigo);
+  font: 700 15px var(--pismo);
+  cursor: pointer;
+}
+.prepinac-tlacitko.aktivni { background: var(--indigo); color: var(--pisek); }
+
+/* ---------- Kruhový ukazatel ---------- */
+.kruh {
+  position: relative;
+  width: min(300px, 80vw);
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+.kruh svg { display: block; width: 100%; height: 100%; }
+.kruh-stopa, .kruh-palivo, .kruh-rezerva { fill: none; stroke-width: 20; }
+.kruh-stopa    { stroke: var(--stopa); stroke-linecap: round; stroke-dasharray: 556.06 741.42; }
+.kruh-palivo   { stroke: var(--rez); }
+.kruh-rezerva  { stroke: var(--indigo); }
+.kruh-znacka   { fill: none; stroke: var(--indigo); stroke-opacity: 0.55; stroke-width: 3; }
+.kruh-obsah {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.kruh-cislo {
+  font-size: clamp(64px, 24vw, 100px);
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+}
+.kruh-popisek { font-size: 15px; font-weight: 500; color: var(--text-jemny); }
+.kruh-procenta {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--rez);
+}
+.legenda { display: flex; justify-content: center; gap: 20px; margin: 6px 0 14px; }
+.legenda-polozka { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-jemny); }
+.legenda-cara { display: inline-block; width: 14px; height: 6px; border-radius: 3px; }
+.cara-palivo  { background: var(--rez); }
+.cara-rezerva { background: var(--indigo); }
+
+/* ---------- Trasa přes dunu ---------- */
+.trasa-popisek { margin-bottom: 4px; }
+.trasa-cislo-radek { display: flex; align-items: baseline; gap: 8px; }
+.trasa-cislo {
+  font-size: clamp(80px, 30vw, 128px);
+  line-height: 0.85;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+}
+.trasa-km { font-size: 36px; font-weight: 700; color: var(--rez); }
+#trasaSvg { display: block; width: 100%; height: auto; margin-top: 10px; }
+.trasa-slunce  { fill: #E6D0A6; }
+.trasa-duna-1  { fill: #E6D0A6; }
+.trasa-tecky   { fill: none; stroke: var(--indigo); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 2 7; }
+.trasa-indigo  { fill: none; stroke: var(--indigo); stroke-width: 5; stroke-linecap: round; }
+.trasa-rez     { fill: none; stroke: var(--rez); stroke-width: 5; stroke-linecap: round; }
+.trasa-bod-rez    { fill: var(--rez); }
+.trasa-bod-prazdny { fill: var(--pisek); stroke: var(--indigo); stroke-width: 3; }
+.trasa-bod-indigo { fill: var(--indigo); }
+.trasa-poloha  { fill: var(--rez); stroke: var(--pisek); stroke-width: 4; }
+
+/* ---------- Tři karty ---------- */
+.tri-karty { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+.mala-karta {
+  padding: 14px 12px 12px;
+  border: 1px solid var(--karta-ramecek);
+  border-radius: 18px;
+  background: var(--karta);
+}
+.mala-popisek { margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--popisek); }
+.mala-hodnota { display: flex; align-items: baseline; gap: 4px; font-size: 26px; line-height: 1; font-weight: 800; letter-spacing: -0.02em; }
+.jednotka-mala { font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--text-jemny); }
+
+.stav-text { margin: 14px 0 6px; font-size: 15px; line-height: 1.5; color: var(--text-jemny); }
+
+/* ---------- Karty a panely ---------- */
+.karta {
+  margin: 12px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--karta-ramecek);
+  border-radius: var(--polomer);
+  background: var(--karta);
+  font-size: 16px;
+  line-height: 1.6;
+}
+.karta b { color: var(--indigo); }
+.karta .tlacitko { margin-top: 10px; }
+
+.panel {
   margin-top: 12px;
-  font-family: var(--pismo-nadpis);
-  font-size: 20px;
-  line-height: 1.45;
-  font-variant-numeric: tabular-nums;
+  padding: 0 16px;
+  border: 1px solid var(--karta-ramecek);
+  border-radius: var(--polomer);
+  background: var(--karta);
 }
+.panel summary {
+  position: relative;
+  padding: 16px 28px 16px 0;
+  font-size: 15px;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+.panel summary::-webkit-details-marker { display: none; }
+.panel summary::after {
+  content: "+";
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 24px;
+  font-weight: 500;
+  color: var(--rez);
+}
+.panel[open] summary::after { content: "–"; }
+.panel[open] { padding-bottom: 12px; }
+.panel-text { margin: 0 0 8px; font-size: 15px; color: var(--text-jemny); }
+.stav-hlas { margin-top: 10px; font-size: 15px; color: var(--text-jemny); }
 
-/* ---------- Skryti (nemazat, pouziva to app.js) ---------- */
-.skryte {
-  display: none;
-}
+/* ---------- Texty a upozornění ---------- */
+.varovani { color: var(--rez-tmava); font-weight: 700; }
+.chyba { margin: 8px 0; color: var(--rez-tmava); font-size: 15px; font-weight: 600; }
+.chyba:empty { margin: 0; }
+small { color: var(--popisek); }
+.upozorneni { margin: 22px 0 0; font-size: 13px; text-align: center; color: var(--popisek); }
+
+/* ---------- Skrytí (nemazat, používá to app.js) ---------- */
+.skryte { display: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  button {
-    transition: none;
-  }
+  .tlacitko { transition: none; }
 }

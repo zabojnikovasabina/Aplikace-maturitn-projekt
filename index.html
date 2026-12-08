@@ -2,72 +2,261 @@
 <html lang="cs">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F0E2C8">
   <title>MotoDojezd</title>
+  <!-- Písmo Inter se načítá online. Bez signálu se použije systémové písmo. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>MotoDojezd</h1>
-  <small>Orientační pomůcka. Nenahrazuje hlídání paliva.</small>
+<main class="aplikace">
 
-  <!-- ============ MODUL 1: výběr motorky ============ -->
-  <h2>1. Vyber motorku</h2>
-  <input id="hledat" type="search" placeholder="Hledej: výrobce nebo model" autocomplete="off">
-  <ul id="seznam"></ul>
+  <!-- ====================================================== -->
+  <!-- OBRAZOVKA 1: účet jezdce (registrace / přihlášení)       -->
+  <!-- ====================================================== -->
+  <section id="obrUcet" class="obrazovka skryte">
+    <div class="hlavicka hlavicka-velka">
+      <svg class="duny" aria-hidden="true" viewBox="0 0 374 236" preserveAspectRatio="xMidYMax slice">
+        <circle cx="300" cy="92" r="26" class="slunce"></circle>
+        <path d="M0 176 C 70 140, 150 136, 220 162 S 330 186, 374 150 L374 236 L0 236 Z" class="duna-1"></path>
+        <path d="M0 200 C 90 170, 170 204, 250 186 S 340 172, 374 190 L374 236 L0 236 Z" class="duna-2"></path>
+        <path d="M0 222 C 100 204, 200 230, 290 214 S 350 210, 374 216 L374 236 L0 236 Z" class="duna-3"></path>
+      </svg>
+      <div class="krok">
+        <div class="krok-cisla">
+          <span id="ucetCislo" class="krok-velke">01</span>
+          <span id="ucetZ" class="krok-z">/ 02</span>
+        </div>
+        <div id="ucetStitek" class="krok-stitek">Jezdec</div>
+      </div>
+    </div>
 
-  <button id="tlacitkoVlastni" class="sedy">Moje motorka není v seznamu</button>
+    <div class="obsah">
+      <h1 id="ucetNadpis" class="nadpis">Kdo pojede?</h1>
+      <p id="ucetPopis" class="podnadpis">Účet jezdce je jen v tomto telefonu. Motorku přidáš v dalším kroku.</p>
 
-  <div id="formular" class="skryte">
-    <input id="vNazev" type="text" placeholder="Název (např. Honda CB 500)">
-    <input id="vNadrz" type="text" inputmode="decimal" placeholder="Objem nádrže v litrech (např. 17,5)">
-    <input id="vRezerva" type="text" inputmode="decimal" placeholder="Rezerva v litrech (např. 2,5)">
-    <input id="vSpotreba" type="text" inputmode="decimal" placeholder="Spotřeba l/100 km (např. 5,5)">
-    <div id="chyba" class="chyba"></div>
-    <button id="tlacitkoPouzit">Použít tyto hodnoty</button>
-  </div>
+      <label class="pole">
+        <span class="pole-popisek">Jméno nebo přezdívka</span>
+        <input id="uJmeno" type="text" placeholder="Jak ti říkají na trati" autocomplete="off">
+      </label>
+      <label class="pole">
+        <span class="pole-popisek">Heslo</span>
+        <input id="uHeslo" type="password" placeholder="Alespoň 4 znaky" autocomplete="off">
+      </label>
+      <div id="chybaUcet" class="chyba"></div>
 
-  <div id="karta" class="karta skryte"></div>
+      <button id="tlacitkoUcet" class="tlacitko tlacitko-hlavni">
+        <span id="tlacitkoUcetText">Pokračovat</span>
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="sipka"><path d="M4 12h16M13 5l7 7-7 7"></path></svg>
+      </button>
+      <button id="smazProfilLogin" class="odkaz skryte">Zapomněla jsi heslo? Smazat profil a začít znovu</button>
+    </div>
+  </section>
 
-  <!-- ============ MODUL 2: tankování a stav nádrže ============ -->
-  <h2>2. Tankování</h2>
-  <div id="bezMotorky" class="popisek">Nejdřív vyber motorku výše.</div>
+  <!-- ====================================================== -->
+  <!-- OBRAZOVKA 2: motorka                                      -->
+  <!-- ====================================================== -->
+  <section id="obrMotorka" class="obrazovka skryte">
+    <div class="hlavicka hlavicka-mala">
+      <svg class="duny" aria-hidden="true" viewBox="0 0 374 150" preserveAspectRatio="xMidYMax slice">
+        <path d="M0 124 C 80 100, 170 96, 240 116 S 340 132, 374 108 L374 150 L0 150 Z" class="duna-1"></path>
+        <path d="M0 140 C 100 124, 200 146, 290 132 S 350 128, 374 134 L374 150 L0 150 Z" class="duna-2"></path>
+      </svg>
+      <div class="krok krok-radek">
+        <div class="krok-cisla">
+          <span class="krok-velke krok-stredni">02</span>
+          <span class="krok-z krok-z-mensi">/ 02</span>
+        </div>
+        <div class="krok-stitek">Motorka</div>
+      </div>
+    </div>
 
-  <div id="sekceTankovani" class="skryte">
-    <p class="popisek">Natankováno do plna (doporučeno). Litry jsou nepovinné, ale po dalším tankování z nich aplikace spočítá skutečnou spotřebu.</p>
-    <input id="tLitry" type="text" inputmode="decimal" placeholder="Natankováno litrů (nepovinné)">
-    <button id="tlacitkoPlna" class="zelene">Natankováno do plna</button>
+    <div class="obsah">
+      <h1 class="nadpis">Tvoje motorka</h1>
 
-    <div id="kalibrace" class="karta skryte"></div>
+      <label class="pole">
+        <span class="pole-popisek">Vyber ze seznamu</span>
+        <input id="hledat" type="search" placeholder="Hledej: výrobce nebo model" autocomplete="off">
+      </label>
+      <ul id="seznam" class="seznam"></ul>
 
-    <p class="popisek">Nenatankováno do plna? Zadej odhad, kolik litrů je teď v nádrži.</p>
-    <input id="tOdhad" type="text" inputmode="decimal" placeholder="Litrů v nádrži teď (odhad)">
-    <button id="tlacitkoCast" class="sedy">Nastavit stav nádrže ručně</button>
+      <p class="podnadpis">Nebo zadej vlastní hodnoty (z návodu k motorce):</p>
 
-    <div id="chybaTankovani" class="chyba"></div>
+      <label class="pole">
+        <span class="pole-popisek">Název</span>
+        <input id="vNazev" class="pole-tucne" type="text" placeholder="např. Honda CB 500">
+      </label>
+      <label class="pole">
+        <span class="pole-popisek">Objem nádrže v litrech</span>
+        <input id="vNadrz" class="pole-tucne" type="text" inputmode="decimal" placeholder="např. 17,5">
+      </label>
+      <label class="pole">
+        <span class="pole-popisek">Rezerva v litrech</span>
+        <input id="vRezerva" class="pole-tucne" type="text" inputmode="decimal" placeholder="např. 2,5">
+      </label>
+      <label class="pole pole-rez">
+        <span class="pole-popisek">Spotřeba l/100 km</span>
+        <input id="vSpotreba" class="pole-tucne" type="text" inputmode="decimal" placeholder="např. 5,5">
+      </label>
 
-    <h2>Stav nádrže</h2>
-    <p class="popisek">Ujeto od natankování (km). Zatím se zadává ručně, v modulu 3 to převezme GPS.</p>
-    <input id="tUjeto" type="text" inputmode="decimal" placeholder="Ujeto km">
-    <div id="kartaStav" class="karta"></div>
-  </div>
+      <div class="nahled">
+        <div>
+          <div class="pole-popisek">Na plnou</div>
+          <div class="nahled-cislo"><span id="nahledPlna" class="rez">–</span><span class="jednotka">km</span></div>
+        </div>
+        <div>
+          <div class="pole-popisek">Do rezervy</div>
+          <div class="nahled-cislo"><span id="nahledRezerva">–</span><span class="jednotka">km</span></div>
+        </div>
+      </div>
 
-  <!-- ============ MODUL 3: GPS a ujetá vzdálenost ============ -->
-  <div id="sekceJizda" class="skryte">
-    <h2>3. Jízda (GPS)</h2>
-    <p class="popisek">Stiskni Start před jízdou. Displej musí zůstat zapnutý a aplikace na popředí. Když zmáčkneš Stop a pak znovu Start, kilometry v pauze se nepočítají.</p>
-    <button id="tlacitkoStart" class="zelene">Start</button>
-    <button id="tlacitkoStop" class="cervene skryte">Stop</button>
-    <button id="tlacitkoSimulace" class="sedy">Simulovat jízdu (test doma)</button>
-    <div id="chybaJizda" class="chyba"></div>
-    <div id="kartaGps" class="karta">GPS zatím neběží.</div>
-  </div>
+      <div id="chyba" class="chyba"></div>
 
-  <!-- ============ Test hlasu ============ -->
-  <h2>Test hlasu</h2>
-  <button id="tlacitko">Test hlasu</button>
-  <div id="stav">Čekám na stisk tlačítka.</div>
+      <button id="tlacitkoPouzit" class="tlacitko tlacitko-hlavni">
+        <span>Uložit motorku</span>
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="sipka"><path d="M4 12h16M13 5l7 7-7 7"></path></svg>
+      </button>
+      <button id="zrusitZmenu" class="odkaz skryte">Zrušit a vrátit se zpět</button>
+    </div>
+  </section>
 
-  <script src="motorky.js"></script>
-  <script src="app.js"></script>
+  <!-- ====================================================== -->
+  <!-- OBRAZOVKA 3: dojezd                                       -->
+  <!-- ====================================================== -->
+  <section id="obrDojezd" class="obrazovka skryte">
+    <div class="hlavicka hlavicka-dojezd">
+      <svg class="duny" aria-hidden="true" viewBox="0 0 374 150" preserveAspectRatio="xMidYMax slice">
+        <path d="M0 124 C 80 100, 170 96, 240 116 S 340 132, 374 108 L374 150 L0 150 Z" class="duna-1"></path>
+        <path d="M0 140 C 100 124, 200 146, 290 132 S 350 128, 374 134 L374 150 L0 150 Z" class="duna-2"></path>
+      </svg>
+      <div class="dojezd-radek">
+        <img id="fotoMotorky" class="foto-kulate skryte" alt="">
+        <div class="dojezd-titul">
+          <div id="pozdrav" class="pozdrav">Moje motorka</div>
+          <div id="nazevMotorky" class="nazev-motorky">Motorka</div>
+        </div>
+        <div id="gpsStitek" class="stitek"><span class="stitek-tecka"></span><span id="gpsStitekText">GPS vypnuto</span></div>
+      </div>
+    </div>
+
+    <div class="obsah obsah-dojezd">
+      <div class="prepinac" role="tablist">
+        <button id="zalKruh" class="prepinac-tlacitko aktivni" role="tab">Kruh</button>
+        <button id="zalTrasa" class="prepinac-tlacitko" role="tab">Trasa</button>
+      </div>
+
+      <!-- Pohled 1: kruhový ukazatel -->
+      <div id="pohledKruh" class="pohled">
+        <div class="kruh">
+          <svg id="kruhSvg" role="img" aria-label="Stav nádrže" viewBox="0 0 300 300">
+            <circle class="kruh-stopa" cx="150" cy="150" r="118" transform="rotate(135 150 150)"></circle>
+            <circle id="kruhPouzitelne" class="kruh-palivo" cx="150" cy="150" r="118" transform="rotate(135 150 150)"></circle>
+            <circle id="kruhRezerva" class="kruh-rezerva" cx="150" cy="150" r="118" transform="rotate(135 150 150)"></circle>
+            <circle id="kruhZnacka" class="kruh-znacka" cx="150" cy="150" r="138" transform="rotate(135 150 150)"></circle>
+          </svg>
+          <div class="kruh-obsah">
+            <div id="kruhCislo" class="kruh-cislo">–</div>
+            <div class="kruh-popisek">km dojezd</div>
+          </div>
+          <div id="kruhProcenta" class="kruh-procenta"></div>
+        </div>
+        <div class="legenda">
+          <span class="legenda-polozka"><span class="legenda-cara cara-palivo"></span>Palivo <span id="legPalivo">–</span></span>
+          <span class="legenda-polozka"><span class="legenda-cara cara-rezerva"></span>Rezerva <span id="legRezerva">–</span></span>
+        </div>
+      </div>
+
+      <!-- Pohled 2: trasa přes dunu -->
+      <div id="pohledTrasa" class="pohled skryte">
+        <div class="trasa-popisek pole-popisek">Dojezd do prázdné nádrže</div>
+        <div class="trasa-cislo-radek">
+          <span id="trasaCislo" class="trasa-cislo">–</span>
+          <span class="trasa-km">km</span>
+        </div>
+        <svg id="trasaSvg" role="img" aria-label="Trasa na jednu nádrž" viewBox="0 0 374 220" preserveAspectRatio="xMidYMid meet">
+          <circle cx="300" cy="44" r="22" class="trasa-slunce"></circle>
+          <path d="M0 168 Q 187 104 374 168 L374 220 L0 220 Z" class="trasa-duna-1"></path>
+          <path d="M0 196 C 90 172, 170 208, 250 188 S 340 176, 374 192 L374 220 L0 220 Z" class="duna-2"></path>
+          <path id="trasaTecky" class="trasa-tecky" d="M24 140 Q 187 80 350 140"></path>
+          <path id="trasaDoRezervy" class="trasa-indigo" d="M24 140 Q 187 80 350 140" pathLength="100"></path>
+          <path id="trasaUjeto" class="trasa-rez" d="M24 140 Q 187 80 350 140" pathLength="100"></path>
+          <circle id="trasaStart" class="trasa-bod-rez" cx="24" cy="140" r="5"></circle>
+          <circle id="trasaRezBod" class="trasa-bod-prazdny" cx="304" cy="125" r="6"></circle>
+          <circle id="trasaKonec" class="trasa-bod-indigo" cx="350" cy="140" r="6"></circle>
+          <circle id="trasaPolohaBod" class="trasa-poloha" cx="24" cy="140" r="11"></circle>
+        </svg>
+      </div>
+
+      <!-- Tři karty -->
+      <div class="tri-karty">
+        <div class="mala-karta">
+          <div class="mala-popisek">Do rezervy</div>
+          <div class="mala-hodnota"><span id="kartaDoRezervy">–</span><span class="jednotka-mala">km</span></div>
+        </div>
+        <div class="mala-karta">
+          <div class="mala-popisek">V nádrži</div>
+          <div class="mala-hodnota"><span id="kartaVNadrzi">–</span><span class="jednotka-mala">l</span></div>
+        </div>
+        <div class="mala-karta">
+          <div class="mala-popisek">Ujeto</div>
+          <div class="mala-hodnota"><span id="kartaUjeto">–</span><span class="jednotka-mala">km</span></div>
+        </div>
+      </div>
+
+      <div id="kartaStav" class="stav-text"></div>
+
+      <label class="pole pole-litry">
+        <span class="pole-popisek">Natankováno litrů (nepovinné, zpřesní spotřebu)</span>
+        <input id="tLitry" type="text" inputmode="decimal" placeholder="např. 8,5">
+      </label>
+      <button id="tlacitkoPlna" class="tlacitko tlacitko-hlavni">Natankováno do plna</button>
+      <div id="chybaTankovani" class="chyba"></div>
+      <div id="kalibrace" class="karta skryte"></div>
+
+      <button id="tlacitkoStart" class="tlacitko tlacitko-rez">Start jízdy (GPS)</button>
+      <button id="tlacitkoStop" class="tlacitko tlacitko-hlavni skryte">Stop</button>
+      <div id="chybaJizda" class="chyba"></div>
+
+      <details class="panel">
+        <summary>Ruční úpravy stavu nádrže</summary>
+        <p class="panel-text">Nenatankováno do plna? Zadej odhad, kolik litrů je teď v nádrži.</p>
+        <label class="pole">
+          <span class="pole-popisek">Litrů v nádrži teď (odhad)</span>
+          <input id="tOdhad" type="text" inputmode="decimal" placeholder="např. 5">
+        </label>
+        <button id="tlacitkoCast" class="tlacitko tlacitko-vedlejsi">Nastavit stav nádrže ručně</button>
+        <label class="pole">
+          <span class="pole-popisek">Ujeto od natankování (km), GPS to doplňuje samo</span>
+          <input id="tUjeto" type="text" inputmode="decimal" placeholder="Ujeto km">
+        </label>
+      </details>
+
+      <details class="panel">
+        <summary>GPS a test hlasu</summary>
+        <div id="kartaGps" class="karta">GPS zatím neběží.</div>
+        <button id="tlacitkoSimulace" class="tlacitko tlacitko-vedlejsi">Simulovat jízdu (test doma)</button>
+        <button id="tlacitko" class="tlacitko tlacitko-vedlejsi">Test hlasu</button>
+        <div id="stav" class="stav-hlas">Čekám na stisk tlačítka.</div>
+      </details>
+
+      <details class="panel">
+        <summary>Profil</summary>
+        <p class="panel-text">Jezdec: <b id="profilJmeno">–</b><br>Účet je jen v tomto telefonu.</p>
+        <button id="zmenMotorku" class="tlacitko tlacitko-vedlejsi">Změnit motorku</button>
+        <button id="odhlasit" class="tlacitko tlacitko-vedlejsi">Odhlásit se</button>
+        <button id="smazProfilPanel" class="odkaz">Smazat profil a všechna data v telefonu</button>
+      </details>
+
+      <p class="upozorneni">Orientační pomůcka. Nenahrazuje hlídání paliva.</p>
+    </div>
+  </section>
+
+</main>
+
+<script src="motorky.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
