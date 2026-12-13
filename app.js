@@ -1,6 +1,6 @@
 // =====================================================
 // MotoDojezd: logika aplikace (app.js)
-// Části: účet jezdce, 1 motorka, 2 tankování a dojezd, 3 GPS, 4 hlasové varování
+// Části: účet jezdce, 1 motorka, 2 tankování a dojezd, 3 GPS, 4 hlasové varování, 5 trasa a historie
 // =====================================================
 
 // ---------- Pomocné funkce ----------
@@ -63,12 +63,13 @@ function najdiVMotorkach(m) {
 // =====================================================
 // Přepínání obrazovek
 // =====================================================
-var OBRAZOVKY = ["obrUcet", "obrMotorka", "obrDojezd"];
+var OBRAZOVKY = ["obrUcet", "obrMotorka", "obrDojezd", "obrJizda", "obrHistorie"];
 
 function ukazObrazovku(nazev) {
   OBRAZOVKY.forEach(function (o) {
     id(o).classList.toggle("skryte", o !== nazev);
   });
+  if (nazev === "obrDojezd") { aktualizujTlacitkoHistorie(); }
   window.scrollTo(0, 0);
 }
 
@@ -85,6 +86,8 @@ function rozhodniObrazovku() {
     ukazObrazovku("obrUcet");
   } else if (!vybrana) {
     otevriMotorku(false);
+  } else if (nacti("cekajiciJizda")) {
+    ukazJizdu(nacti("cekajiciJizda"), false);   // neuložená jízda čeká na rozhodnutí
   } else {
     zobrazStav();
     ukazObrazovku("obrDojezd");
@@ -179,6 +182,11 @@ function ucetKlik() {
 }
 
 function odhlasSe() {
+  if (bezi()) {
+    zastavSledovani(false);
+    var rozjeta = dokonciJizdu();
+    if (rozjeta) { uloz("cekajiciJizda", rozjeta); }
+  }
   zastavSledovani(false);
   uloz("prihlasen", false);
   rozhodniObrazovku();
@@ -186,13 +194,18 @@ function odhlasSe() {
 
 // Smaže profil, motorku i stav nádrže z tohoto telefonu
 function smazVse() {
-  var jisty = window.confirm("Opravdu smazat profil, motorku i stav nádrže z tohoto telefonu? Nejde to vrátit.");
+  var jisty = window.confirm("Opravdu smazat profil, motorku, stav nádrže i historii jízd z tohoto telefonu? Nejde to vrátit.");
   if (!jisty) { return; }
   zastavSledovani(false);
   smaz("profil");
   smaz("prihlasen");
   smaz("vybranaMotorka");
   smaz("stavNadrze");
+  smaz("historieJizd");
+  smaz("cekajiciJizda");
+  smaz("rozjetaJizda");
+  aktualniJizda = null;
+  zobrazenaJizda = null;
   vybrana = null;
   stav = null;
   rozpracovana = null;
@@ -733,6 +746,7 @@ function zpracujBod(bod) {
   // 2) První dobrý bod je jen výchozí
   if (!posledniBod) {
     posledniBod = bod;
+    zaznamenejBod(bod, 0, 0, false);
     bodyPrijate++;
     zobrazGps();
     return;
@@ -755,6 +769,7 @@ function zpracujBod(bod) {
     odmitnutiPodSebou++;
     if (odmitnutiPodSebou >= 5) {   // pět skoků po sobě: bereme nový bod jako výchozí
       posledniBod = bod;
+      zaznamenejBod(bod, 0, 0, true);   // v trase vznikne mezera
       odmitnutiPodSebou = 0;
     }
     zobrazGps();
@@ -765,6 +780,7 @@ function zpracujBod(bod) {
   odmitnutiPodSebou = 0;
   stav.ujetoKm += d / 1000;
   posledniBod = bod;
+  zaznamenejBod(bod, d, dt, false);
   bodyPrijate++;
   if (bod.rychlost !== null && bod.rychlost !== undefined) {
     posledniRychlost = bod.rychlost * 3.6;
@@ -839,6 +855,7 @@ function spustSledovani() {
 
   odemkniZvuk();   // modul 4: povolí zvuk (telefon to vyžaduje po klepnutí)
   resetStatistik();
+  zacniZaznam(false);
   gpsText = "čekám na signál…";
 
   sledovani = navigator.geolocation.watchPosition(
@@ -876,6 +893,7 @@ function spustSimulaci() {
 
   odemkniZvuk();
   resetStatistik();
+  zacniZaznam(true);
   gpsText = "SIMULACE 72 km/h";
   var lat = 50.0;
   var lon = 14.4;
@@ -909,7 +927,6 @@ function zastavSledovani(zachovatChybu) {
 
 id("tlacitkoStart").addEventListener("click", spustSledovani);
 id("tlacitkoSimulace").addEventListener("click", spustSimulaci);
-id("tlacitkoStop").addEventListener("click", function () { zastavSledovani(false); });
 
 // =====================================================
 // MODUL 4: hlasová varování (dvě upozornění na jednu nádrž)
@@ -1067,6 +1084,504 @@ if ("speechSynthesis" in window) {
 }
 
 // =====================================================
+// MODUL 5: záznam trasy, výsledek jízdy a historie
+// Trasa se kreslí bez mapy, jen čára v barvách aplikace.
+// Ukládají se jen body (zeměpisná šířka a délka), obrázek se z nich vždy překreslí.
+// =====================================================
+
+var KROK_BODU_M = 25;        // do trasy zapíšeme bod nejdřív po 25 m
+var MAX_BODU_ZAZNAM = 5000;  // při překročení se body prořídí
+var MAX_BODU_ULOZENI = 800;  // jedna uložená jízda má nejvýš tolik bodů
+var MAX_JIZD = 60;           // nejstarší jízdy se po překročení mažou
+var MEZERA_S = 90;           // delší pauza mezi body = mezera v záznamu
+var MEZERA_M = 400;          // delší skok mezi body = mezera v záznamu
+
+var aktualniJizda = null;    // jízda, která se právě zaznamenává
+var zobrazenaJizda = null;   // jízda na obrazovce výsledku / detailu
+var zobrazenaJeUlozena = false;
+
+// ---------- Záznam během jízdy ----------
+function zacniZaznam(jeSimulace) {
+  var nazev = vybrana ? (vybrana.vyrobce ? vybrana.vyrobce + " " + vybrana.model : vybrana.model) : "";
+  aktualniJizda = {
+    zacatek: Date.now(), prvniCas: null, konec: null, motorka: nazev, simulace: !!jeSimulace,
+    km: 0, pohybS: 0, maxKmh: 0, krok: KROK_BODU_M, body: [], posledni: null, pocet: 0
+  };
+  smaz("cekajiciJizda");
+  smaz("rozjetaJizda");
+}
+
+// d = metrů od minulého bodu, dt = vteřin od minulého bodu, vynucenaMezera = skok po chybě GPS
+function zaznamenejBod(bod, d, dt, vynucenaMezera) {
+  var j = aktualniJizda;
+  if (!j) { return; }
+  if (j.prvniCas === null) { j.prvniCas = bod.cas; }
+  j.konec = bod.cas;
+
+  var mezera = !!vynucenaMezera || (d > 0 && (dt > MEZERA_S || d > MEZERA_M));
+  if (d > 0 && !vynucenaMezera) {
+    j.km += d / 1000;
+    if (dt > 0 && dt <= 120 && d / dt >= 0.5) { j.pohybS += dt; }
+    var kmh = 0;
+    if (bod.rychlost !== null && bod.rychlost !== undefined && bod.rychlost >= 0) {
+      kmh = bod.rychlost * 3.6;
+    } else if (dt >= 0.5) {
+      kmh = d / dt * 3.6;
+    }
+    if (kmh > j.maxKmh && kmh < 250) { j.maxKmh = kmh; }
+  }
+
+  var bodZaznam = [Math.round(bod.lat * 1e6) / 1e6, Math.round(bod.lon * 1e6) / 1e6, mezera ? 1 : 0];
+  j.posledni = bodZaznam;
+  var p = j.body.length ? j.body[j.body.length - 1] : null;
+  if (!p || mezera || haversineM(p[0], p[1], bod.lat, bod.lon) >= j.krok) {
+    j.body.push(bodZaznam);
+    j.posledni = null;
+  }
+
+  // Příliš mnoho bodů: vyhodíme každý druhý a zdvojnásobíme rozestup
+  if (j.body.length > MAX_BODU_ZAZNAM) {
+    j.body = j.body.filter(function (b, i) { return i % 2 === 0 || b[2] === 1 || i === j.body.length - 1; });
+    j.krok *= 2;
+  }
+
+  j.pocet++;
+  if (j.pocet % 40 === 0) { uloz("rozjetaJizda", j); }   // pojistka, kdyby telefon aplikaci zavřel
+}
+
+// Prořídí body na nejvýš "max", mezery v záznamu zachová
+function ztencitBody(body, max) {
+  var n = body.length;
+  if (n <= max) { return body; }
+  var krok = Math.ceil(n / max);
+  return body.filter(function (b, i) {
+    return i % krok === 0 || b[2] === 1 || i === n - 1 || (i + 1 < n && body[i + 1][2] === 1);
+  });
+}
+
+// Z rozjeté jízdy udělá hotový záznam (nebo null, když byla příliš krátká)
+function dokonciJizdu() {
+  var j = aktualniJizda;
+  aktualniJizda = null;
+  smaz("rozjetaJizda");
+  if (!j || j.km < 0.05) { return null; }
+  if (j.posledni) { j.body.push(j.posledni); }
+  if (j.body.length < 2) { return null; }
+
+  var celkemS = j.prvniCas && j.konec ? Math.max(0, (j.konec - j.prvniCas) / 1000) : 0;
+  var dojezdPo = null;
+  if (vybrana && stav) { dojezdPo = spocitejStav().dojezdCelkem; }
+
+  return {
+    id: String(j.zacatek),
+    zacatek: j.prvniCas || j.zacatek,
+    motorka: j.motorka,
+    km: j.km,
+    celkemS: celkemS,
+    pohybS: j.pohybS,
+    prumerKmh: j.pohybS > 0 ? j.km / (j.pohybS / 3600) : 0,
+    maxKmh: j.maxKmh,
+    dojezdPo: dojezdPo,
+    simulace: j.simulace,
+    body: ztencitBody(j.body, MAX_BODU_ULOZENI)
+  };
+}
+
+// ---------- Formáty ----------
+function formatDoba(sekundy) {
+  var min = Math.round(sekundy / 60);
+  if (min < 60) { return { hodnota: String(min), jednotka: "min" }; }
+  var m = min % 60;
+  return { hodnota: Math.floor(min / 60) + ":" + ("0" + m).slice(-2), jednotka: "h" };
+}
+
+function formatDobaText(sekundy) {
+  var d = formatDoba(sekundy);
+  return d.hodnota + " " + d.jednotka;
+}
+
+function formatDatum(ts) {
+  var d = new Date(ts);
+  return d.getDate() + ". " + (d.getMonth() + 1) + ". " + d.getFullYear() +
+    " · " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+}
+
+function pocetMezer(j) {
+  return j.body.filter(function (b) { return b[2] === 1; }).length;
+}
+
+// ---------- Kreslení trasy (canvas) ----------
+function kresliPozadi(ctx, w, h) {
+  ctx.fillStyle = "#FBF7EE";
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "#E6D9BF";
+  for (var x = 25; x < w; x += 50) {
+    for (var y = 25; y < h; y += 50) {
+      ctx.beginPath();
+      ctx.arc(x, y, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+// Vykreslí trasu do obdélníku (x, y, w, h). lw = tloušťka čáry.
+function vykresliTrasuDoPlatna(ctx, body, x, y, w, h, lw) {
+  if (!body || !body.length) { return; }
+  var minLat = 90, maxLat = -90, minLon = 180, maxLon = -180;
+  body.forEach(function (b) {
+    if (b[0] < minLat) { minLat = b[0]; }
+    if (b[0] > maxLat) { maxLat = b[0]; }
+    if (b[1] < minLon) { minLon = b[1]; }
+    if (b[1] > maxLon) { maxLon = b[1]; }
+  });
+  var k = Math.cos((minLat + maxLat) / 2 * Math.PI / 180);   // zkrácení délky podle zeměpisné šířky
+  var sirka = (maxLon - minLon) * k;
+  var vyska = maxLat - minLat;
+  var meritko = Math.min(w / Math.max(sirka, 1e-7), h / Math.max(vyska, 1e-7));
+  var ox = x + (w - sirka * meritko) / 2;
+  var oy = y + (h - vyska * meritko) / 2;
+  function px(b) { return ox + (b[1] - minLon) * k * meritko; }
+  function py(b) { return oy + (maxLat - b[0]) * meritko; }
+
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.strokeStyle = "#A83A14";
+  ctx.lineWidth = lw;
+
+  // plná čára tam, kde je záznam v pořádku
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  body.forEach(function (b, i) {
+    if (i === 0 || b[2] === 1) { ctx.moveTo(px(b), py(b)); } else { ctx.lineTo(px(b), py(b)); }
+  });
+  ctx.stroke();
+
+  // čárkovaně tam, kde záznam chybí
+  ctx.setLineDash([lw * 1.6, lw * 2]);
+  ctx.strokeStyle = "#7E2A0D";
+  ctx.lineWidth = lw * 0.7;
+  ctx.beginPath();
+  body.forEach(function (b, i) {
+    if (i > 0 && b[2] === 1) {
+      ctx.moveTo(px(body[i - 1]), py(body[i - 1]));
+      ctx.lineTo(px(b), py(b));
+    }
+  });
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // start (indigo) a cíl (rez)
+  var s = body[0];
+  var c = body[body.length - 1];
+  ctx.lineWidth = lw * 0.6;
+  ctx.strokeStyle = "#FBF7EE";
+  ctx.fillStyle = "#1B1E3A";
+  ctx.beginPath();
+  ctx.arc(px(s), py(s), lw * 1.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#A83A14";
+  ctx.beginPath();
+  ctx.arc(px(c), py(c), lw * 1.9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#FBF7EE";
+  ctx.beginPath();
+  ctx.arc(px(c), py(c), lw * 0.6, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function kresliJizduNaPlatno(platno, j) {
+  var ctx = platno.getContext("2d");
+  kresliPozadi(ctx, platno.width, platno.height);
+  vykresliTrasuDoPlatna(ctx, j.body, 80, 80, platno.width - 160, platno.height - 160, 9);
+}
+
+// ---------- Obrázek ke sdílení (bez mapy) ----------
+var DUNA_A = "M0 124 C 80 100, 170 96, 240 116 S 340 132, 374 108 L374 150 L0 150 Z";
+var DUNA_B = "M0 140 C 100 124, 200 146, 290 132 S 350 128, 374 134 L374 150 L0 150 Z";
+
+function vyrobObrazek(j) {
+  var W = 1080, H = 1350;
+  var platno = document.createElement("canvas");
+  platno.width = W;
+  platno.height = H;
+  var ctx = platno.getContext("2d");
+  var font = "Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+
+  ctx.fillStyle = "#F6EFE2";
+  ctx.fillRect(0, 0, W, H);
+
+  // hlavička s dunami
+  var s = W / 374;
+  ctx.fillStyle = "#F0E2C8";
+  ctx.fillRect(0, 0, W, 150 * s);
+  ctx.save();
+  ctx.scale(s, s);
+  ctx.fillStyle = "#A83A14";
+  ctx.beginPath();
+  ctx.arc(300, 44, 22, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#E2C79C";
+  ctx.fill(new Path2D(DUNA_A));
+  ctx.fillStyle = "#D4A76A";
+  ctx.fill(new Path2D(DUNA_B));
+  ctx.restore();
+
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "#1B1E3A";
+  ctx.font = "800 34px " + font;
+  if ("letterSpacing" in ctx) { ctx.letterSpacing = "7px"; }
+  ctx.fillText("MOTODOJEZD", 72, 120);
+  if ("letterSpacing" in ctx) { ctx.letterSpacing = "0px"; }
+  ctx.font = "800 62px " + font;
+  ctx.fillText(j.motorka, 72, 232);
+  ctx.fillStyle = "#4A4656";
+  ctx.font = "600 36px " + font;
+  ctx.fillText(formatDatum(j.zacatek).replace(" · ", "   "), 72, 292);
+
+  // karta s trasou
+  var kx = 60, ky = 340, kw = W - 120, kh = 640;
+  ctx.save();
+  ctx.beginPath();
+  if (ctx.roundRect) { ctx.roundRect(kx, ky, kw, kh, 44); } else { ctx.rect(kx, ky, kw, kh); }
+  ctx.clip();
+  ctx.translate(kx, ky);
+  kresliPozadi(ctx, kw, kh);
+  vykresliTrasuDoPlatna(ctx, j.body, 90, 80, kw - 180, kh - 160, 11);
+  ctx.restore();
+  ctx.strokeStyle = "#E3D5B8";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  if (ctx.roundRect) { ctx.roundRect(kx, ky, kw, kh, 44); } else { ctx.rect(kx, ky, kw, kh); }
+  ctx.stroke();
+
+  // velké číslo
+  ctx.fillStyle = "#A83A14";
+  ctx.font = "800 190px " + font;
+  var km = cs(j.km);
+  ctx.fillText(km, 66, 1170);
+  var sirkaKm = ctx.measureText(km).width;
+  ctx.fillStyle = "#1B1E3A";
+  ctx.font = "700 60px " + font;
+  ctx.fillText("km", 66 + sirkaKm + 18, 1170);
+
+  // tři údaje
+  var doba = formatDoba(j.pohybS);
+  var sloupce = [
+    ["V POHYBU", doba.hodnota + " " + doba.jednotka],
+    ["PRŮMĚR", Math.round(j.prumerKmh) + " km/h"],
+    ["MAXIMUM", Math.round(j.maxKmh) + " km/h"]
+  ];
+  sloupce.forEach(function (sl, i) {
+    var x = 72 + i * 340;
+    ctx.fillStyle = "#5E5A66";
+    ctx.font = "700 26px " + font;
+    if ("letterSpacing" in ctx) { ctx.letterSpacing = "4px"; }
+    ctx.fillText(sl[0], x, 1246);
+    if ("letterSpacing" in ctx) { ctx.letterSpacing = "0px"; }
+    ctx.fillStyle = "#1B1E3A";
+    ctx.font = "800 54px " + font;
+    ctx.fillText(sl[1], x, 1312);
+  });
+  return platno;
+}
+
+function nactiPismo() {
+  if (!document.fonts || !document.fonts.load) { return Promise.resolve(); }
+  return Promise.all([
+    document.fonts.load("800 60px Inter"),
+    document.fonts.load("700 30px Inter"),
+    document.fonts.load("600 30px Inter")
+  ]).catch(function () {});
+}
+
+function stahniSoubor(blob, nazev) {
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = nazev;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+}
+
+function sdilejObrazek(j) {
+  id("jizdaChyba").textContent = "";
+  nactiPismo().then(function () {
+    vyrobObrazek(j).toBlob(function (blob) {
+      if (!blob) {
+        id("jizdaChyba").textContent = "Obrázek se nepodařilo vytvořit.";
+        return;
+      }
+      var d = new Date(j.zacatek);
+      var nazev = "motodojezd-" + d.getFullYear() + ("0" + (d.getMonth() + 1)).slice(-2) + ("0" + d.getDate()).slice(-2) + ".png";
+      var soubor = null;
+      try { soubor = new File([blob], nazev, { type: "image/png" }); } catch (e) {}
+      if (soubor && navigator.canShare && navigator.canShare({ files: [soubor] })) {
+        navigator.share({ files: [soubor], title: "MotoDojezd" }).catch(function (chyba) {
+          if (chyba && chyba.name === "AbortError") { return; }
+          stahniSoubor(blob, nazev);
+        });
+      } else {
+        stahniSoubor(blob, nazev);
+      }
+    }, "image/png");
+  });
+}
+
+// ---------- Obrazovka výsledku a detailu ----------
+function ukazJizdu(j, ulozena) {
+  zobrazenaJizda = j;
+  zobrazenaJeUlozena = ulozena;
+  id("jizdaChyba").textContent = "";
+  id("jizdaStitek").textContent = ulozena ? "Detail jízdy" : "Jízda hotová";
+  id("jizdaKmHlavicka").textContent = cs(j.km);
+  id("jizdaNadpis").textContent = ulozena ? "Tvoje trasa" : "Hotovo!";
+  id("jizdaPopis").textContent = j.motorka + " · " + formatDatum(j.zacatek);
+  kresliJizduNaPlatno(id("jizdaPlatno"), j);
+
+  var doba = formatDoba(j.pohybS);
+  id("jizdaPohyb").textContent = doba.hodnota;
+  id("jizdaPohybJednotka").textContent = doba.jednotka;
+  id("jizdaPrumer").textContent = Math.round(j.prumerKmh);
+  id("jizdaMax").textContent = Math.round(j.maxKmh);
+
+  var radky = ["Celkem na cestě: " + formatDobaText(j.celkemS) + "."];
+  if (j.dojezdPo !== null && j.dojezdPo !== undefined && !ulozena) {
+    radky.push("Dojezd po jízdě: asi " + Math.round(j.dojezdPo / 5) * 5 + " km.");
+  }
+  if (j.simulace) { radky.push("Simulovaná jízda (test doma)."); }
+  if (pocetMezer(j) > 0) { radky.push("Čárkovaně je úsek, kde záznam chybí (slabý GPS signál nebo aplikace na pozadí)."); }
+  id("jizdaPoznamka").textContent = radky.join(" ");
+
+  id("jizdaUlozit").classList.toggle("skryte", ulozena);
+  id("jizdaZpet").classList.toggle("skryte", !ulozena);
+  id("jizdaSmazat").textContent = ulozena ? "Smazat tuto jízdu z historie" : "Zahodit bez uložení";
+  ukazObrazovku("obrJizda");
+}
+
+function ulozBezpecne(klic, hodnota) {
+  try { localStorage.setItem(klic, JSON.stringify(hodnota)); return true; } catch (e) { return false; }
+}
+
+id("jizdaUlozit").addEventListener("click", function () {
+  var j = zobrazenaJizda;
+  if (!j) { return; }
+  var hist = nacti("historieJizd") || [];
+  hist = hist.filter(function (h) { return h.id !== j.id; });
+  hist.unshift(j);
+  if (hist.length > MAX_JIZD) { hist = hist.slice(0, MAX_JIZD); }
+  if (!ulozBezpecne("historieJizd", hist)) {
+    id("jizdaChyba").textContent = "Nepodařilo se uložit, paměť prohlížeče je plná. Smaž starší jízdy v historii.";
+    return;
+  }
+  smaz("cekajiciJizda");
+  ukazHistorii("Jízda je uložená v historii.");
+});
+
+id("jizdaSdilet").addEventListener("click", function () {
+  if (zobrazenaJizda) { sdilejObrazek(zobrazenaJizda); }
+});
+
+id("jizdaSmazat").addEventListener("click", function () {
+  var j = zobrazenaJizda;
+  if (!j) { return; }
+  var otazka = zobrazenaJeUlozena ? "Smazat tuto jízdu z historie?" : "Zahodit jízdu bez uložení?";
+  if (!window.confirm(otazka)) { return; }
+  if (zobrazenaJeUlozena) {
+    var hist = (nacti("historieJizd") || []).filter(function (h) { return h.id !== j.id; });
+    ulozBezpecne("historieJizd", hist);
+    ukazHistorii("Jízda smazána.");
+  } else {
+    smaz("cekajiciJizda");
+    zobrazenaJizda = null;
+    zobrazStav();
+    ukazObrazovku("obrDojezd");
+  }
+});
+
+id("jizdaZpet").addEventListener("click", function () { ukazHistorii(""); });
+
+// ---------- Historie ----------
+function aktualizujTlacitkoHistorie() {
+  var hist = nacti("historieJizd") || [];
+  id("historiePocet").textContent = hist.length ? "(" + hist.length + ")" : "";
+}
+
+function ukazHistorii(zprava) {
+  var hist = nacti("historieJizd") || [];
+  var seznam = id("historieSeznam");
+  seznam.innerHTML = "";
+  id("historiePocetHlavicka").textContent = hist.length;
+  id("historieSlovo").textContent = hist.length === 1 ? "jízda" : (hist.length >= 2 && hist.length <= 4 ? "jízdy" : "jízd");
+  id("historiePrazdna").classList.toggle("skryte", hist.length > 0);
+  id("historieZprava").textContent = zprava || "";
+
+  hist.forEach(function (j) {
+    var li = document.createElement("li");
+    li.className = "polozka jizda-polozka";
+
+    var mini = document.createElement("canvas");
+    mini.width = 192;
+    mini.height = 192;
+    mini.className = "jizda-mini";
+    var ctx = mini.getContext("2d");
+    kresliPozadi(ctx, 192, 192);
+    vykresliTrasuDoPlatna(ctx, j.body, 26, 26, 140, 140, 6);
+
+    var text = document.createElement("div");
+    text.className = "jizda-text";
+    var radek1 = document.createElement("div");
+    radek1.className = "polozka-nazev";
+    radek1.textContent = cs(j.km) + " km" + (j.simulace ? " · simulace" : "");
+    var radek2 = document.createElement("div");
+    radek2.className = "polozka-rok";
+    radek2.textContent = formatDatum(j.zacatek);
+    var radek3 = document.createElement("div");
+    radek3.className = "polozka-rok";
+    radek3.textContent = formatDobaText(j.pohybS) + " · Ø " + Math.round(j.prumerKmh) + " km/h";
+    text.appendChild(radek1);
+    text.appendChild(radek2);
+    text.appendChild(radek3);
+
+    li.appendChild(mini);
+    li.appendChild(text);
+    li.addEventListener("click", function () { ukazJizdu(j, true); });
+    seznam.appendChild(li);
+  });
+  ukazObrazovku("obrHistorie");
+}
+
+id("tlacitkoHistorie").addEventListener("click", function () { ukazHistorii(""); });
+id("historieZpet").addEventListener("click", function () {
+  zobrazStav();
+  ukazObrazovku("obrDojezd");
+});
+
+// Stop: dokončí jízdu a ukáže výsledek
+id("tlacitkoStop").addEventListener("click", function () {
+  zastavSledovani(false);
+  var j = dokonciJizdu();
+  if (j) {
+    uloz("cekajiciJizda", j);
+    ukazJizdu(j, false);
+  } else {
+    id("chybaJizda").textContent = "Jízda byla příliš krátká, nic se neukládá.";
+  }
+});
+
+// Po zavření aplikace uprostřed jízdy se rozjetá jízda obnoví jako hotová k uložení
+function obnovRozjetou() {
+  var rozjeta = nacti("rozjetaJizda");
+  if (!rozjeta || !rozjeta.body) { return; }
+  aktualniJizda = rozjeta;
+  var hotova = dokonciJizdu();
+  if (hotova && !nacti("cekajiciJizda")) { uloz("cekajiciJizda", hotova); }
+}
+
+// =====================================================
 // Ostatní tlačítka v profilu
 // =====================================================
 id("zmenMotorku").addEventListener("click", function () { otevriMotorku(true); });
@@ -1082,4 +1597,5 @@ if (vybrana && ulozeny && ulozeny.klic === klicMotorky(vybrana)) {
   id("tUjeto").value = stav ? cs(stav.ujetoKm) : "";
 }
 
+obnovRozjetou();
 rozhodniObrazovku();

@@ -435,3 +435,36 @@ small { color: var(--popisek); }
 @media (prefers-reduced-motion: reduce) {
   .tlacitko { transition: none; }
 }
+
+/* ---------- Historie jízd a výsledek jízdy ---------- */
+.jizda-platno {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 10px 0 4px;
+  border: 1px solid var(--karta-ramecek);
+  border-radius: 22px;
+  background: var(--karta);
+}
+.jizda-bod {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  border-radius: 50%;
+  vertical-align: -1px;
+}
+.bod-start { background: var(--indigo); }
+.bod-cil   { background: var(--rez); }
+.odkaz-zpet { text-align: left; padding-left: 0; }
+
+.jizda-polozka { padding: 10px 12px; }
+.jizda-mini {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border: 1px solid var(--karta-ramecek);
+  border-radius: 14px;
+}
+.jizda-text { min-width: 0; }
+#historiePocet { font-weight: 600; opacity: 0.8; }

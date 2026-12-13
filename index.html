@@ -222,6 +222,7 @@
       <button id="tlacitkoStart" class="tlacitko tlacitko-rez">Start jízdy (GPS)</button>
       <button id="tlacitkoStop" class="tlacitko tlacitko-hlavni skryte">Stop</button>
       <div id="chybaJizda" class="chyba"></div>
+      <button id="tlacitkoHistorie" class="tlacitko tlacitko-vedlejsi">Historie jízd <span id="historiePocet"></span></button>
 
       <details class="panel">
         <summary>Ruční úpravy stavu nádrže</summary>
@@ -254,6 +255,85 @@
       </details>
 
       <p class="upozorneni">Orientační pomůcka. Nenahrazuje hlídání paliva.</p>
+    </div>
+  </section>
+
+  <!-- ====================================================== -->
+  <!-- OBRAZOVKA 4: výsledek jízdy a detail trasy                -->
+  <!-- ====================================================== -->
+  <section id="obrJizda" class="obrazovka skryte">
+    <div class="hlavicka hlavicka-mala">
+      <svg class="duny" aria-hidden="true" viewBox="0 0 374 150" preserveAspectRatio="xMidYMax slice">
+        <path d="M0 124 C 80 100, 170 96, 240 116 S 340 132, 374 108 L374 150 L0 150 Z" class="duna-1"></path>
+        <path d="M0 140 C 100 124, 200 146, 290 132 S 350 128, 374 134 L374 150 L0 150 Z" class="duna-2"></path>
+      </svg>
+      <div class="krok krok-radek">
+        <div class="krok-cisla">
+          <span id="jizdaKmHlavicka" class="krok-velke krok-stredni">0</span>
+          <span class="krok-z krok-z-mensi">km</span>
+        </div>
+        <div id="jizdaStitek" class="krok-stitek">Jízda hotová</div>
+      </div>
+    </div>
+
+    <div class="obsah">
+      <button id="jizdaZpet" class="odkaz odkaz-zpet skryte">‹ Zpět na historii</button>
+      <h1 id="jizdaNadpis" class="nadpis">Hotovo!</h1>
+      <p id="jizdaPopis" class="podnadpis"></p>
+
+      <canvas id="jizdaPlatno" class="jizda-platno" width="1000" height="800" role="img" aria-label="Trasa jízdy"></canvas>
+      <div class="legenda">
+        <span class="legenda-polozka"><span class="jizda-bod bod-start"></span>Start</span>
+        <span class="legenda-polozka"><span class="jizda-bod bod-cil"></span>Cíl</span>
+      </div>
+
+      <div class="tri-karty">
+        <div class="mala-karta">
+          <div class="mala-popisek">V pohybu</div>
+          <div class="mala-hodnota"><span id="jizdaPohyb">–</span><span id="jizdaPohybJednotka" class="jednotka-mala">min</span></div>
+        </div>
+        <div class="mala-karta">
+          <div class="mala-popisek">Průměr</div>
+          <div class="mala-hodnota"><span id="jizdaPrumer">–</span><span class="jednotka-mala">km/h</span></div>
+        </div>
+        <div class="mala-karta">
+          <div class="mala-popisek">Maximum</div>
+          <div class="mala-hodnota"><span id="jizdaMax">–</span><span class="jednotka-mala">km/h</span></div>
+        </div>
+      </div>
+      <div id="jizdaPoznamka" class="stav-text"></div>
+      <div id="jizdaChyba" class="chyba"></div>
+
+      <button id="jizdaUlozit" class="tlacitko tlacitko-hlavni">Uložit do historie</button>
+      <button id="jizdaSdilet" class="tlacitko tlacitko-rez">Sdílet obrázek</button>
+      <button id="jizdaSmazat" class="odkaz">Zahodit bez uložení</button>
+    </div>
+  </section>
+
+  <!-- ====================================================== -->
+  <!-- OBRAZOVKA 5: historie jízd                                -->
+  <!-- ====================================================== -->
+  <section id="obrHistorie" class="obrazovka skryte">
+    <div class="hlavicka hlavicka-mala">
+      <svg class="duny" aria-hidden="true" viewBox="0 0 374 150" preserveAspectRatio="xMidYMax slice">
+        <path d="M0 124 C 80 100, 170 96, 240 116 S 340 132, 374 108 L374 150 L0 150 Z" class="duna-1"></path>
+        <path d="M0 140 C 100 124, 200 146, 290 132 S 350 128, 374 134 L374 150 L0 150 Z" class="duna-2"></path>
+      </svg>
+      <div class="krok krok-radek">
+        <div class="krok-cisla">
+          <span id="historiePocetHlavicka" class="krok-velke krok-stredni">0</span>
+          <span id="historieSlovo" class="krok-z krok-z-mensi">jízd</span>
+        </div>
+        <div class="krok-stitek">Historie</div>
+      </div>
+    </div>
+
+    <div class="obsah">
+      <h1 class="nadpis">Historie jízd</h1>
+      <div id="historieZprava" class="stav-text"></div>
+      <p id="historiePrazdna" class="podnadpis">Zatím tu nic není. Po první uložené jízdě se tu objeví karta s trasou.</p>
+      <ul id="historieSeznam" class="seznam"></ul>
+      <button id="historieZpet" class="tlacitko tlacitko-vedlejsi">Zpět na dojezd</button>
     </div>
   </section>
 
